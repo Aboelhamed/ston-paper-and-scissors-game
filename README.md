@@ -1,1 +1,0 @@
-# ston, paper, and scissors game
