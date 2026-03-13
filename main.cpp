@@ -4,24 +4,24 @@
 
 using namespace std;
 
-enum enChoies { ston = 1, paper, scissors };
+enum enChoice { stone = 1, paper, scissors };
 
-enum enWinner { player1 = 1, computer, draw };
+enum enWinner { player = 1, computer, draw };
 
 struct stRoundInfo
 {
     short numberOfRound = 0;
-    enChoies player1;
-    enChoies computer;
+    enChoice player;
+    enChoice computer;
     enWinner winnerName;
 };
 
 struct stGameResult
 {
     short gameRounds;
-    short Player1WonTimes;
+    short playerWonTimes;
     short computerWonTimes;
-    short DrawTimes;
+    short drawTimes;
 };
 
 int readPositiveNumber(int from, int to)
@@ -34,55 +34,54 @@ int readPositiveNumber(int from, int to)
     return number;
 }
 
-int choiesRandomNumber(int from, int to)
+int ChoiceRandomNumber(int from, int to)
 {
     return rand() % (to - from + 1) + from;
 }
 
-enChoies getComputerChoies()
+enChoice getComputerChoice()
 {
-    return (enChoies)choiesRandomNumber(1, 3);
+    return (enChoice)ChoiceRandomNumber(1, 3);
 }
 
-enChoies getPlayerChoice()
+enChoice getPlayerChoice()
 {
-    cout << "Your Choies: [1]ston, [2]paper, [3]scissors ? ";
-    return (enChoies)readPositiveNumber(1, 3);
+    cout << "Your Choice: [1]stone, [2]paper, [3]scissors ? ";
+    return (enChoice)readPositiveNumber(1, 3);
 }
 
-
-enWinner calculateWinner(enChoies player1, enChoies computer)
+enWinner calculateWinner(enChoice player, enChoice computer)
 {
-    if (player1 == computer)
+    if (player == computer)
     {
         return enWinner::draw;
     }
 
-    switch (player1)
+    switch (player)
     {
-    case enChoies::paper:
-        return (computer == enChoies::scissors) ? enWinner::computer : enWinner::player1;
+    case enChoice::paper:
+        return (computer == enChoice::scissors) ? enWinner::computer : enWinner::player;
         break;
-    case enChoies::scissors:
-        return (computer == enChoies::ston) ? enWinner::computer : enWinner::player1;
+    case enChoice::scissors:
+        return (computer == enChoice::stone) ? enWinner::computer : enWinner::player;
         break;
-    case enChoies::ston:
-        return (computer == enChoies::paper) ? enWinner::computer : enWinner::player1;
+    case enChoice::stone:
+        return (computer == enChoice::paper) ? enWinner::computer : enWinner::player;
         break;
     default:
         break;
     }
 }
 
-string stringOfChoies(enChoies choies)
+string stringOfChoice(enChoice Choice)
 {
-    string arr[3] = { "ston", "paper" ,"scissors" };
-    return arr[choies - 1];
+    string arr[3] = { "stone", "paper" ,"scissors" };
+    return arr[Choice - 1];
 }
 
 string stringOfWinners(enWinner number)
 {
-    string arr[3] = { "Player1", "Computer" ,"Draw" };
+    string arr[3] = { "player", "Computer" ,"Draw" };
     return arr[number - 1];
 }
 
@@ -92,31 +91,66 @@ int manyOfRounds()
     return readPositiveNumber(1, 10);
 }
 
-enWinner printRoundResult(int count)
+stRoundInfo readRoundResult()
 {
     stRoundInfo roundInfo;
+    roundInfo.player = getPlayerChoice();
+    roundInfo.computer = getComputerChoice();
+    roundInfo.winnerName = calculateWinner(roundInfo.player, roundInfo.computer);
+
+    return roundInfo;
+}
+
+enWinner finalWinner(stGameResult gameResult)
+{
+    if (gameResult.playerWonTimes > gameResult.computerWonTimes)
+        return enWinner::player;
+    else if (gameResult.playerWonTimes < gameResult.computerWonTimes)
+        return enWinner::computer;
+    else
+        return enWinner::draw;
+}
+
+enWinner printRoundResult(stRoundInfo roundInfo, int count)
+{
     roundInfo.numberOfRound = count;
     cout << "Round [" << roundInfo.numberOfRound << "] Begins:\n";
-    roundInfo.player1 = getPlayerChoice();
-    roundInfo.computer = getComputerChoies();
-    roundInfo.winnerName = calculateWinner(roundInfo.player1, roundInfo.computer);
+
     cout << "__________________ Round[" << roundInfo.numberOfRound << "] __________________\n";
-    cout << "Player1  Choies: " << stringOfChoies(roundInfo.player1) << endl;
-    cout << "Computer Choies: " << stringOfChoies(roundInfo.computer) << endl;
-    cout << "Round Winner   : ";
+    cout << "Player   Choice : " << stringOfChoice(roundInfo.player) << endl;
+    cout << "Computer Choice : " << stringOfChoice(roundInfo.computer) << endl;
+    cout << "Round Winner    : ";
     cout << stringOfWinners(roundInfo.winnerName);
     cout << "\n______________________________________________\n\n";
     return roundInfo.winnerName;
 }
 
-enWinner finalWinner(stGameResult gameResult)
+stGameResult Game()
 {
-    if (gameResult.Player1WonTimes > gameResult.computerWonTimes)
-        return enWinner::player1;
-    else if (gameResult.Player1WonTimes < gameResult.computerWonTimes)
-        return enWinner::computer;
-    else
-        return enWinner::draw;
+    stGameResult gameResult = { 0 };
+    enWinner winner;
+    stRoundInfo roundInfo;
+    gameResult.gameRounds = manyOfRounds();
+    for (int i = 1; i <= gameResult.gameRounds; i++)
+    {
+        roundInfo = readRoundResult();
+        winner = printRoundResult(roundInfo, i);
+        switch (winner)
+        {
+        case enWinner::player:
+            gameResult.playerWonTimes++;
+            break;
+        case enWinner::computer:
+            gameResult.computerWonTimes++;
+            break;
+        case enWinner::draw:
+            gameResult.drawTimes++;
+            break;
+        default:
+            break;
+        }
+    }
+    return gameResult;
 }
 
 void gameOver(stGameResult gameResult)
@@ -126,37 +160,12 @@ void gameOver(stGameResult gameResult)
     cout << "\t\t___________________________________________________\n";
     cout << "\t\t__________________ [Game Results] _________________\n";
     cout << "\t\tGame Rounds          : " << gameResult.gameRounds << endl;
-    cout << "\t\tPlayer1 won times    : " << gameResult.Player1WonTimes << endl;
+    cout << "\t\tPlayer won times     : " << gameResult.playerWonTimes << endl;
     cout << "\t\tComputer won times   : " << gameResult.computerWonTimes << endl;
-    cout << "\t\tDraw times           : " << gameResult.DrawTimes << endl;
+    cout << "\t\tDraw times           : " << gameResult.drawTimes << endl;
     cout << "\t\tFinal Winner         : " << stringOfWinners(finalWinner(gameResult)) << "🎉";
 }
 
-stGameResult Game()
-{
-    stGameResult gameResult = { 0 };
-    enWinner winner;
-    gameResult.gameRounds = manyOfRounds();
-    for (int i = 1; i <= gameResult.gameRounds; i++)
-    {
-        winner = printRoundResult(i);
-        switch (winner)
-        {
-        case enWinner::player1:
-            gameResult.Player1WonTimes++;
-            break;
-        case enWinner::computer:
-            gameResult.computerWonTimes++;
-            break;
-        case enWinner::draw:
-            gameResult.DrawTimes++;
-            break;
-        default:
-            break;
-        }
-    }
-    return gameResult;
-}
 void startGame()
 {
     stGameResult gameResult;
